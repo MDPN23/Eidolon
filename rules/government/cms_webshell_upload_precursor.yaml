@@ -1,0 +1,48 @@
+id: GOV-INFRA-001
+title: Government CMS Webshell Upload Precursor
+description: >
+  Detects a successful HTTP POST uploading an executable script (.php, .jsp,
+  .aspx, .sh) to a government CMS admin endpoint (/admin/media or /wp-admin).
+severity: critical
+frameworks:
+  mitre_attack:
+    - T1505.003
+  owasp:
+    - A05:2021
+  compliance:
+    - NIST SP 800-53 SI-4
+    - BSSN-SPBE
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: government
+    - field: http_method
+      op: eq
+      value: POST
+    - field: route_template
+      op: in
+      value: ["/admin/media/{id}", "/wp-admin/{id}"]
+    - field: url_path
+      op: regex
+      value: "\\.(php|jsp|aspx|sh)$"
+    - field: status_code
+      op: in
+      value: [200, 201]
+  aggregation:
+    group_by:
+      - user_id
+      - src_ip
+    window_minutes: 5
+    metric: count(*)
+    threshold: 1
+response:
+  automated_action: revoke_admin_session_and_lock_write
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Revoke the compromised admin session and lock write operations on CMS admin
+    endpoints while keeping public read-only portal endpoints online.
+runbook: docs/runbooks/gov-infra-001.md
+

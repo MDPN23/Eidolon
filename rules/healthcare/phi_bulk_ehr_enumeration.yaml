@@ -1,0 +1,48 @@
+id: HLTH-PHI-001
+title: Healthcare Bulk PHI / EHR Enumeration
+description: >
+  Detects bulk enumeration of >= 25 distinct patient Electronic Health Record
+  (MRN) resources within 5 minutes, subject to clinical safety guardrails for
+  ER/ICU personnel.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1530
+  owasp:
+    - API1:2023
+  compliance:
+    - HIPAA §164.312(b)
+    - UU-PDP
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: healthcare
+    - field: record_classification
+      op: eq
+      value: phi
+    - field: route_template
+      op: eq
+      value: /api/v1/patients/{id}/ehr
+    - field: status_code
+      op: eq
+      value: 200
+    - field: resource_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - user_id
+      - src_ip
+    window_minutes: 5
+    metric: count_distinct(resource_id)
+    threshold: 25
+response:
+  automated_action: suspend_ehr_session
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Suspend the offending EHR session (downgrade to human approval for icu_er
+    clinical safety) and audit accessed patient MRNs for breach scoping.
+runbook: docs/runbooks/hlth-phi-001.md
+

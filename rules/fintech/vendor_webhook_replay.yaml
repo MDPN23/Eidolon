@@ -1,0 +1,44 @@
+id: FIN-TPRM-002
+title: Third-Party Vendor Webhook Replay
+description: >
+  Detects a partner_vendor client replaying identical settlement callback
+  resource IDs >= 6 times within 2 minutes, indicating replay abuse or
+  compromised vendor credentials.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1199
+  owasp:
+    - API2:2023
+  compliance:
+    - PCI-DSS 10.2
+    - OJK-POJK11
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: fintech
+    - field: client_type
+      op: eq
+      value: partner_vendor
+    - field: resource_id
+      op: is_not_null
+    - field: user_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - user_id
+      - resource_id
+    window_minutes: 2
+    metric: count(*)
+    threshold: 6
+response:
+  automated_action: revoke_vendor_api_key
+  target_field: user_id
+  require_human_approval: true
+  recommended_action: >
+    Queue revocation of the vendor API key for human approval, verify webhook
+    idempotency enforcement, and contact the third-party vendor SOC.
+runbook: docs/runbooks/fin-vel-001.md
+

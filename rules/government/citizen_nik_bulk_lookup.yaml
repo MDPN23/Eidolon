@@ -1,0 +1,48 @@
+id: GOV-PII-002
+title: Government Citizen NIK Bulk Lookup
+description: >
+  Detects automated enumeration of >= 30 distinct citizen NIK records within
+  3 minutes on interagency civil registry endpoints.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1087
+  owasp:
+    - API1:2023
+  compliance:
+    - NIST SP 800-53 AU-6
+    - BSSN-SPBE
+    - UU-PDP
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: government
+    - field: record_classification
+      op: eq
+      value: pii_nik
+    - field: route_template
+      op: eq
+      value: /api/v1/citizen/{id}
+    - field: status_code
+      op: in
+      value: [200, 404]
+    - field: resource_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - user_id
+      - src_ip
+    window_minutes: 3
+    metric: count_distinct(resource_id)
+    threshold: 30
+response:
+  automated_action: revoke_agency_token
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Revoke the offending agency integration token, block the source IP if
+    external, and log accessed citizen NIK records for BSSN-SPBE reporting.
+runbook: docs/runbooks/gov-infra-001.md
+

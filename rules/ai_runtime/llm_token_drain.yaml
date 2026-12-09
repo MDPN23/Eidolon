@@ -1,0 +1,34 @@
+id: AI-LLM-003
+title: LLM Denial of Wallet / Token Quota Drain
+description: >
+  Detects a single user or API principal consuming an excessive volume of LLM
+  tokens within a short time window, indicating automated abuse or quota drain.
+severity: medium
+frameworks:
+  mitre_attack:
+    - T1499
+  owasp:
+    - LLM10:2025
+log_source: ai.gateway
+detection:
+  filters:
+    - field: tokens_total
+      op: gt
+      value: 0
+    - field: user_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - user_id
+    window_minutes: 10
+    metric: sum(tokens_total)
+    threshold: 100000
+response:
+  automated_action: throttle_llm_user_quota
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Apply an emergency token rate limit for the user, inspect prompt sizes and
+    streaming loops, and confirm whether API credentials were leaked.
+runbook: docs/runbooks/ai-agent-002.md
+

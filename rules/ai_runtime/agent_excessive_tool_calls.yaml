@@ -1,0 +1,41 @@
+id: AI-AGENT-002
+title: Autonomous Agent Excessive High-Risk Tool Calls
+description: >
+  Detects an autonomous AI agent invoking high-risk or critical tools at an
+  anomalous velocity within a single session, indicative of prompt injection
+  or excessive agency.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1059
+  owasp:
+    - LLM06:2025
+log_source: ai.gateway
+detection:
+  filters:
+    - field: event_action
+      op: eq
+      value: tool_call
+    - field: tool_risk_tier
+      op: in
+      value: [high, critical]
+    - field: agent_id
+      op: is_not_null
+    - field: session_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - agent_id
+      - session_id
+    window_minutes: 5
+    metric: count(*)
+    threshold: 8
+response:
+  automated_action: suspend_agent_session
+  target_field: agent_id
+  require_human_approval: true
+  recommended_action: >
+    Pause the agent runtime session, inspect recent tool-call arguments and
+    prompt history for indirect prompt injection, and audit downstream mutations.
+runbook: docs/runbooks/ai-agent-002.md
+

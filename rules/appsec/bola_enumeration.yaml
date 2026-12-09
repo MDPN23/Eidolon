@@ -1,0 +1,40 @@
+id: API-AUTH-001
+title: BOLA / Object ID Enumeration
+description: >
+  Detects a single authenticated user enumerating an anomalous number of distinct
+  object resource IDs on a parameterized API route within a short time window.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1087
+  owasp:
+    - API1:2023
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: general
+    - field: resource_id
+      op: is_not_null
+    - field: user_id
+      op: is_not_null
+    - field: status_code
+      op: in
+      value: [200, 403, 404]
+  aggregation:
+    group_by:
+      - user_id
+      - route_template
+    window_minutes: 5
+    metric: count_distinct(resource_id)
+    threshold: 15
+response:
+  automated_action: revoke_user_sessions
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Revoke active tokens for the user, inspect accessed object ownership,
+    and verify object-level authorization checks on the affected route.
+runbook: docs/runbooks/api-auth-001.md
+

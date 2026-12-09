@@ -1,0 +1,48 @@
+id: FIN-VEL-001
+title: Fintech Outbound Transfer Velocity Drain
+description: >
+  Detects an authenticated fintech principal or settlement client executing
+  high-velocity outbound transfers totaling >= Rp 500,000,000 within 5 minutes.
+severity: critical
+frameworks:
+  mitre_attack:
+    - T1078
+  owasp:
+    - API4:2023
+  compliance:
+    - PCI-DSS 10.2
+    - OJK-POJK11
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: fintech
+    - field: http_method
+      op: eq
+      value: POST
+    - field: route_template
+      op: eq
+      value: /api/v1/transfers/{id}
+    - field: status_code
+      op: in
+      value: [200, 202]
+    - field: amount_idr
+      op: gt
+      value: 0
+  aggregation:
+    group_by:
+      - user_id
+      - src_ip
+    window_minutes: 5
+    metric: sum(amount_idr)
+    threshold: 500000000
+response:
+  automated_action: trip_circuit_breaker
+  target_field: user_id
+  require_human_approval: false
+  recommended_action: >
+    Trip the outbound settlement circuit breaker for the offending client queue
+    while keeping core clearing allowlisted, and escalate to fraud operations.
+runbook: docs/runbooks/fin-vel-001.md
+

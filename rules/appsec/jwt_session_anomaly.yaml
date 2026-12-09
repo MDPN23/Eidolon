@@ -1,0 +1,38 @@
+id: API-AUTH-002
+title: JWT Session Anomaly / Token Replay
+description: >
+  Detects a single JWT identifier (jti) being replayed simultaneously across
+  multiple distinct source IP addresses and distinct User-Agent fingerprints.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1550.001
+  owasp:
+    - API2:2023
+log_source: http.access
+detection:
+  filters:
+    - field: jti
+      op: is_not_null
+    - field: src_ip
+      op: is_not_null
+    - field: user_agent
+      op: is_not_null
+  aggregation:
+    group_by:
+      - jti
+    window_minutes: 10
+    metric: count_distinct(src_ip)
+    threshold: 2
+    additional_metrics:
+      - metric: count_distinct(user_agent)
+        threshold: 2
+response:
+  automated_action: revoke_jwt_token
+  target_field: jti
+  require_human_approval: false
+  recommended_action: >
+    Blocklist the compromised jti, force re-authentication for the owning user,
+    and investigate client-side token leakage or XSS/MITM vectors.
+runbook: docs/runbooks/api-auth-001.md
+

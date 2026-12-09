@@ -1,0 +1,44 @@
+id: HLTH-PRIV-002
+title: Healthcare Off-Hours Bulk Clinical Export
+description: >
+  Detects privileged bulk clinical data downloads (>= 3 export requests within
+  10 minutes) occurring outside normal WIB clinical business hours (07:00-20:00).
+severity: high
+frameworks:
+  mitre_attack:
+    - T1048
+  owasp:
+    - API3:2023
+  compliance:
+    - HIPAA §164.308(a)(1)(ii)(D)
+    - UU-PDP
+log_source: http.access
+detection:
+  filters:
+    - field: sector
+      op: eq
+      value: healthcare
+    - field: route_template
+      op: eq
+      value: /api/v1/exports/{id}
+    - field: is_off_hours
+      op: eq
+      value: true
+    - field: user_id
+      op: is_not_null
+  aggregation:
+    group_by:
+      - user_id
+      - src_ip
+    window_minutes: 10
+    metric: count(*)
+    threshold: 3
+response:
+  automated_action: quarantine_export_token
+  target_field: user_id
+  require_human_approval: true
+  recommended_action: >
+    Quarantine the export token pending clinical supervisor review and verify
+    whether the off-hours clinical export was authorized.
+runbook: docs/runbooks/hlth-phi-001.md
+

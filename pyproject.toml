@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eidolon"
+version = "0.1.0"
+description = "Deterministic Detection-as-Code, Telemetry Coverage Monitor & Guardrailed SOAR Engine"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1.0",
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0.1",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+eidolon = "eidolon.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eidolon", "validation"]
+
+[tool.pytest.ini_options]
+testpaths = ["validation"]
+pythonpath = ["src", "."]
+addopts = "-v"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "validation"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]

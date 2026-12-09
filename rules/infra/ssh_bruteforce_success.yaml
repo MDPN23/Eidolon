@@ -1,0 +1,44 @@
+id: INFRA-SSH-001
+title: SSH Brute Force Followed by Successful Login
+description: >
+  Detects repeated failed SSH authentication attempts from a source IP against
+  a user account followed by a successful login within the same time window.
+severity: high
+frameworks:
+  mitre_attack:
+    - T1110
+  owasp:
+    - A07:2021
+log_source: system.auth
+detection:
+  filters:
+    - field: event_action
+      op: eq
+      value: ssh_login
+    - field: src_ip
+      op: is_not_null
+    - field: user_name
+      op: is_not_null
+  aggregation:
+    group_by:
+      - src_ip
+      - user_name
+    window_minutes: 10
+    metric: count(*)
+    threshold: 6
+    sequence:
+      field: event_outcome
+      failure_value: failure
+      success_value: success
+      min_failures: 5
+      min_successes: 1
+      require_success_after_failure: true
+response:
+  automated_action: block_source_ip
+  target_field: src_ip
+  require_human_approval: false
+  recommended_action: >
+    Block the offending source IP at the perimeter firewall, terminate active SSH
+    sessions for the compromised user, and rotate SSH credentials immediately.
+runbook: docs/runbooks/api-auth-001.md
+
